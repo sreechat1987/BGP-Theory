@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BGP Attributes – Complete Guide</title>
+
+  <!-- Google Fonts: Syne (display) + DM Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================
+       CSS CUSTOM PROPERTIES
+    ========================================================= */
+    :root {
+      --bg:          #09090f;
+      --surface:     #111120;
+      --surface2:    #181830;
+      --border:      rgba(120,120,255,0.15);
+      --accent:      #5b5fef;
+      --accent2:     #00d4aa;
+      --accent3:     #f7c52e;
+      --text:        #e8e8f5;
+      --muted:       #8888aa;
+      --card-bg:     rgba(255,255,255,0.035);
+      --radius:      16px;
+      --font-head:   'Syne', sans-serif;
+      --font-body:   'DM Sans', sans-serif;
+    }
+
+    /* =========================================================
+       RESET & BASE
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.75;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 99px; }
+
+    /* =========================================================
+       NOISE TEXTURE OVERLAY
+    ========================================================= */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.5;
+    }
+
+    /* =========================================================
+       HERO / HEADER
+    ========================================================= */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 6rem 2rem 4rem;
+      overflow: hidden;
+    }
+
+    /* Radial glow blobs */
+    .hero::after {
+      content: '';
+      position: absolute;
+      width: 900px; height: 900px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(91,95,239,0.18) 0%, transparent 70%);
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(80px);
+      opacity: 0.25;
+    }
+    .blob-1 { width: 500px; height: 500px; background: var(--accent); top: 10%; left: -15%; animation: drift 14s ease-in-out infinite alternate; }
+    .blob-2 { width: 400px; height: 400px; background: var(--accent2); bottom: 0; right: -10%; animation: drift 18s ease-in-out infinite alternate-reverse; }
+    .blob-3 { width: 300px; height: 300px; background: var(--accent3); bottom: 20%; left: 30%; animation: drift 10s ease-in-out infinite alternate; }
+
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(40px, -40px) scale(1.1); }
+    }
+
+    /* Protocol badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      border-radius: 99px;
+      background: rgba(91,95,239,0.15);
+      border: 1px solid rgba(91,95,239,0.35);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a0a4ff;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.8s ease both;
+    }
+    .badge-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(1.5); }
+    }
+
+    .hero-title {
+      font-family: var(--font-head);
+      font-size: clamp(2.8rem, 8vw, 6.5rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      animation: fadeUp 0.9s 0.1s ease both;
+    }
+    .hero-title span.grad {
+      background: linear-gradient(135deg, #7b7fff 0%, #00d4aa 60%, #f7c52e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 1.1rem;
+      margin-top: 1.5rem;
+      font-weight: 300;
+      animation: fadeUp 1s 0.2s ease both;
+    }
+
+    .hero-meta {
+      display: flex;
+      gap: 2rem;
+      margin-top: 3rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 1s 0.35s ease both;
+    }
+    .meta-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+    .meta-pill svg { color: var(--accent2); }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      animation: fadeUp 1.2s 0.6s ease both;
+    }
+    .scroll-line {
+      width: 1px; height: 50px;
+      background: linear-gradient(to bottom, var(--accent), transparent);
+      animation: scrollLine 2s ease-in-out infinite;
+    }
+    @keyframes scrollLine {
+      0%   { transform: scaleY(0); transform-origin: top; }
+      50%  { transform: scaleY(1); transform-origin: top; }
+      51%  { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       MAIN CONTENT WRAPPER
+    ========================================================= */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    section { padding: 5rem 0; }
+
+    /* Section header */
+    .sec-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      font-weight: 500;
+      margin-bottom: 0.6rem;
+    }
+    .sec-title {
+      font-family: var(--font-head);
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.2rem;
+    }
+    .sec-body {
+      color: var(--muted);
+      max-width: 680px;
+      font-size: 1rem;
+    }
+
+    /* Divider */
+    .divider {
+      width: 48px; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 99px;
+      margin: 1.5rem 0;
+    }
+
+    /* =========================================================
+       INTRODUCTION SECTION
+    ========================================================= */
+    #intro .intro-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+    @media (max-width: 720px) {
+      #intro .intro-grid { grid-template-columns: 1fr; }
+    }
+
+    .info-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      backdrop-filter: blur(12px);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .info-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(91,95,239,0.4);
+      box-shadow: 0 20px 60px rgba(91,95,239,0.1);
+    }
+    .info-card h3 {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent2);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .info-card p, .info-card li {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .info-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .info-card ul li::before {
+      content: '→ ';
+      color: var(--accent);
+    }
+
+    /* AS example box */
+    .as-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+    .as-tag {
+      padding: 5px 14px;
+      border-radius: 99px;
+      background: rgba(91,95,239,0.12);
+      border: 1px solid rgba(91,95,239,0.25);
+      font-size: 0.8rem;
+      color: #a0a4ff;
+    }
+
+    /* =========================================================
+       ATTRIBUTE TYPES TABLE SECTION
+    ========================================================= */
+    #types .types-table-wrapper {
+      margin-top: 2.5rem;
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead tr {
+      background: rgba(91,95,239,0.12);
+    }
+    th {
+      font-family: var(--font-head);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      padding: 1rem 1.5rem;
+      text-align: left;
+    }
+    td {
+      padding: 0.9rem 1.5rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    tbody tr {
+      transition: background 0.2s;
+    }
+    tbody tr:hover {
+      background: rgba(91,95,239,0.06);
+    }
+    tbody tr td:first-child {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* =========================================================
+       ATTRIBUTES SECTION
+    ========================================================= */
+    #attributes {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .attr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .attr-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .attr-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent));
+    }
+    .attr-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+      border-color: rgba(91,95,239,0.35);
+    }
+
+    .attr-number {
+      font-family: var(--font-head);
+      font-size: 3rem;
+      font-weight: 800;
+      color: rgba(255,255,255,0.04);
+      position: absolute;
+      top: 1rem; right: 1.5rem;
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .attr-tag {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .tag-mandatory   { background: rgba(247,197,46,0.15); color: #f7c52e; border: 1px solid rgba(247,197,46,0.3); }
+    .tag-discretionary { background: rgba(0,212,170,0.12); color: #00d4aa; border: 1px solid rgba(0,212,170,0.3); }
+    .tag-optional-trans { background: rgba(91,95,239,0.15); color: #9b9eff; border: 1px solid rgba(91,95,239,0.3); }
+    .tag-optional-non   { background: rgba(255,100,100,0.12); color: #ff8080; border: 1px solid rgba(255,100,100,0.3); }
+    .tag-proprietary    { background: rgba(255,160,60,0.12); color: #ffaa55; border: 1px solid rgba(255,160,60,0.3); }
+
+    .attr-card h3 {
+      font-family: var(--font-head);
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .attr-card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 1rem;
+    }
+
+    .attr-rule {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      font-size: 0.83rem;
+      margin-bottom: 0.75rem;
+    }
+    .attr-rule strong { color: var(--text); }
+
+    .attr-detail-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--accent2);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: gap 0.2s;
+    }
+    .attr-detail-btn:hover { gap: 10px; }
+
+    /* Expandable detail panel */
+    .attr-detail {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease;
+      opacity: 0;
+    }
+    .attr-detail.open {
+      max-height: 800px;
+      opacity: 1;
+    }
+    .attr-detail-inner {
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      margin-top: 1.25rem;
+    }
+    .attr-detail-inner h4 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent2);
+      margin-bottom: 0.5rem;
+      margin-top: 1rem;
+    }
+    .attr-detail-inner h4:first-child { margin-top: 0; }
+    .attr-detail-inner p, .attr-detail-inner li {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .attr-detail-inner ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      padding-left: 0;
+    }
+    .attr-detail-inner ul li::before { content: '▸ '; color: var(--accent); }
+
+    .analogy-box {
+      background: rgba(247,197,46,0.06);
+      border: 1px solid rgba(247,197,46,0.18);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-top: 0.75rem;
+    }
+    .analogy-box p { font-size: 0.88rem; }
+
+    /* Example table inside card */
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .mini-table th {
+      background: rgba(255,255,255,0.05);
+      padding: 6px 12px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.07em;
+      text-align: left;
+    }
+    .mini-table td {
+      padding: 6px 12px;
+      color: var(--text);
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .mini-table tr.preferred td {
+      color: var(--accent2);
+      font-weight: 500;
+    }
+
+    /* =========================================================
+       PATH SELECTION SECTION
+    ========================================================= */
+    #path-selection {
+      position: relative;
+    }
+
+    .steps-wrapper {
+      margin-top: 3rem;
+      position: relative;
+    }
+    .steps-line {
+      position: absolute;
+      left: 28px;
+      top: 28px;
+      bottom: 28px;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--accent2), transparent);
+    }
+    .steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1.5rem;
+      padding: 1.25rem 1.5rem 1.25rem 1rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .step-item:hover {
+      border-color: rgba(91,95,239,0.35);
+      transform: translateX(6px);
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      background: rgba(91,95,239,0.18);
+      border: 1px solid rgba(91,95,239,0.4);
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #a0a4ff;
+    }
+    .step-content h4 {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+    }
+    .step-content p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .step-badge {
+      margin-left: auto;
+      padding: 3px 12px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+    .badge-higher  { background: rgba(0,212,170,0.12); color: #00d4aa; border: 1px solid rgba(0,212,170,0.25); }
+    .badge-lower   { background: rgba(255,100,100,0.12); color: #ff8080; border: 1px solid rgba(255,100,100,0.25); }
+    .badge-shorter { background: rgba(247,197,46,0.12); color: #f7c52e; border: 1px solid rgba(247,197,46,0.25); }
+    .badge-igp     { background: rgba(91,95,239,0.15); color: #9b9eff; border: 1px solid rgba(91,95,239,0.3); }
+    .badge-reachable { background: rgba(255,160,60,0.12); color: #ffaa55; border: 1px solid rgba(255,160,60,0.25); }
+    .badge-policy  { background: rgba(180,80,220,0.15); color: #d090ff; border: 1px solid rgba(180,80,220,0.3); }
+
+    /* =========================================================
+       SUMMARY TABLE
+    ========================================================= */
+    #summary {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.2rem;
+      margin-top: 2.5rem;
+    }
+    .sum-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .sum-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    }
+    .sum-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sum-card h4 {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .sum-rule {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .pref-bar {
+      height: 3px;
+      border-radius: 99px;
+      background: var(--bar-color, var(--accent));
+      width: var(--bar-w, 100%);
+    }
+
+    /* =========================================================
+       FINAL THOUGHTS
+    ========================================================= */
+    #final {
+      text-align: center;
+    }
+    #final .final-box {
+      display: inline-block;
+      max-width: 720px;
+      text-align: left;
+    }
+    .takeaway-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 2.5rem;
+    }
+    @media (max-width: 600px) {
+      .takeaway-grid { grid-template-columns: 1fr; }
+    }
+    .takeaway-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 1rem 1.25rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .takeaway-icon {
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+    .takeaway-item p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* =========================================================
+       STICKY PROGRESS BAR (top of screen)
+    ========================================================= */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* =========================================================
+       STICKY NAV
+    ========================================================= */
+    .sticky-nav {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer;
+      transition: background 0.25s, transform 0.25s;
+    }
+    .nav-dot.active {
+      background: var(--accent);
+      transform: scale(1.5);
+    }
+    @media (max-width: 768px) {
+      .sticky-nav { display: none; }
+    }
+
+    /* =========================================================
+       FOOTER
+    ========================================================= */
+    footer {
+      padding: 4rem 2rem 3rem;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    footer::before {
+      content: '';
+      position: absolute;
+      width: 600px; height: 300px;
+      background: radial-gradient(ellipse, rgba(91,95,239,0.1) 0%, transparent 70%);
+      bottom: -100px; left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .footer-logo {
+      font-family: var(--font-head);
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1rem;
+    }
+    .footer-credit {
+      font-size: 1.05rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    .footer-credit-name {
+      /* Britannica / Britannia-like serif font stack */
+      font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Roman', Georgia, serif;
+      font-style: italic;
+      font-size: 1.25rem;
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+    .footer-sub {
+      font-size: 0.78rem;
+      color: rgba(136,136,170,0.5);
+      margin-top: 1.5rem;
+    }
+
+    /* =========================================================
+       REVEAL ANIMATION (scroll-triggered via JS)
+    ========================================================= */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       RESPONSIVE ADJUSTMENTS
+    ========================================================= */
+    @media (max-width: 768px) {
+      .hero { padding: 5rem 1.5rem 3rem; }
+      .container { padding: 0 1.25rem; }
+      section { padding: 3.5rem 0; }
+      .steps-line { display: none; }
+      .attr-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     READING PROGRESS BAR
+============================================================ -->
+<div id="progress-bar"></div>
+
+<!-- ============================================================
+     STICKY NAVIGATION DOTS
+============================================================ -->
+<nav class="sticky-nav" aria-label="Section navigation">
+  <div class="nav-dot" data-target="hero"           title="Home"></div>
+  <div class="nav-dot" data-target="intro"          title="Introduction"></div>
+  <div class="nav-dot" data-target="types"          title="Attribute Types"></div>
+  <div class="nav-dot" data-target="attributes"     title="All Attributes"></div>
+  <div class="nav-dot" data-target="path-selection" title="Path Selection"></div>
+  <div class="nav-dot" data-target="summary"        title="Summary"></div>
+  <div class="nav-dot" data-target="final"          title="Final Thoughts"></div>
+</nav>
+
+<!-- ============================================================
+     HERO SECTION
+============================================================ -->
+<header class="hero" id="hero">
+  <!-- decorative blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="badge">
+    <div class="badge-dot"></div>
+    Border Gateway Protocol
+  </div>
+
+  <h1 class="hero-title">
+    BGP <span class="grad">Attributes</span><br/>Complete Guide
+  </h1>
+
+  <p class="hero-sub">
+    A beginner-friendly deep-dive into the attributes that power internet-scale routing decisions across thousands of interconnected networks.
+  </p>
+
+  <div class="hero-meta">
+    <div class="meta-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Approx. 15 min read
+    </div>
+    <div class="meta-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 .9h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91A16 16 0 0015.09 17.91l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+      CCNA / CCNP Level
+    </div>
+    <div class="meta-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      8 Core Attributes
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</header>
+
+<!-- ============================================================
+     INTRODUCTION
+============================================================ -->
+<section id="intro">
+  <div class="container">
+    <div class="reveal">
+      <p class="sec-label">What is BGP?</p>
+      <h2 class="sec-title">Border Gateway Protocol</h2>
+      <div class="divider"></div>
+      <p class="sec-body">
+        BGP is the routing protocol used to exchange routing information between different <strong>Autonomous Systems (AS)</strong> on the internet.
+        It is known as a <em>Path Vector Routing Protocol</em> — instead of simply choosing the shortest path, BGP makes routing decisions based on
+        various <strong>attributes</strong> attached to each route.
+      </p>
+    </div>
+
+    <div class="intro-grid">
+      <!-- Card: What is an AS -->
+      <div class="info-card reveal">
+        <h3>Autonomous System (AS)</h3>
+        <p>A large network or group of networks controlled by a single organization. Examples include:</p>
+        <div class="as-examples">
+          <span class="as-tag">Internet Service Providers</span>
+          <span class="as-tag">Large Enterprises</span>
+          <span class="as-tag">Cloud Providers</span>
+          <span class="as-tag">Universities</span>
+        </div>
+      </div>
+
+      <!-- Card: Why attributes matter -->
+      <div class="info-card reveal">
+        <h3>Why BGP Attributes Matter</h3>
+        <p>When a router receives multiple routes to the same destination, it must pick the best path. BGP attributes guide this decision — like criteria for choosing a travel route:</p>
+        <ul>
+          <li>Path length (AS hops)</li>
+          <li>Preference inside the network</li>
+          <li>Exit and entry points</li>
+          <li>Route origin / trustworthiness</li>
+          <li>Administrative policies</li>
+        </ul>
+      </div>
+
+      <!-- Card: Path Vector -->
+      <div class="info-card reveal">
+        <h3>Path Vector Protocol</h3>
+        <p>Unlike distance-vector or link-state protocols, BGP maintains the entire AS path to every destination. This enables:</p>
+        <ul>
+          <li>Loop prevention via AS path inspection</li>
+          <li>Policy-based routing decisions</li>
+          <li>Scalable internet routing across thousands of ASes</li>
+        </ul>
+      </div>
+
+      <!-- Card: Best Path Selection -->
+      <div class="info-card reveal">
+        <h3>BGP Best Path Selection</h3>
+        <p>These attributes together form the <strong>BGP Best Path Selection Process</strong>. Routers evaluate attributes in a defined order to determine the single best route to each destination prefix.</p>
+        <p style="margin-top:0.5rem;">Without these attributes, the internet could not efficiently route traffic across thousands of interconnected networks.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ATTRIBUTE TYPES
+============================================================ -->
+<section id="types">
+  <div class="container">
+    <div class="reveal">
+      <p class="sec-label">Classification</p>
+      <h2 class="sec-title">Types of BGP Attributes</h2>
+      <div class="divider"></div>
+      <p class="sec-body">BGP attributes fall into four distinct categories, each with different propagation and recognition rules.</p>
+    </div>
+
+    <div class="types-table-wrapper reveal">
+      <table>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Examples</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Well-Known Mandatory</td>
+            <td>Must exist in every BGP update message</td>
+            <td>AS Path, Next Hop, Origin</td>
+          </tr>
+          <tr>
+            <td>Well-Known Discretionary</td>
+            <td>Recognized by all BGP routers but not required in every update</td>
+            <td>Local Preference, Atomic Aggregate</td>
+          </tr>
+          <tr>
+            <td>Optional Transitive</td>
+            <td>May or may not exist; if present, passed along to other routers even if not recognized</td>
+            <td>Community</td>
+          </tr>
+          <tr>
+            <td>Optional Non-Transitive</td>
+            <td>May exist but is not forwarded to other Autonomous Systems</td>
+            <td>MED (Multi-Exit Discriminator)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ALL EIGHT ATTRIBUTES
+============================================================ -->
+<section id="attributes">
+  <div class="container">
+    <div class="reveal">
+      <p class="sec-label">Deep Dive</p>
+      <h2 class="sec-title">BGP Attributes Explained</h2>
+      <div class="divider"></div>
+      <p class="sec-body">Click any attribute card to expand full details, examples, and real-world analogies.</p>
+    </div>
+
+    <div class="attr-grid">
+
+      <!-- ══════════════════════════════════
+           1. WEIGHT
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #ffaa55;">
+        <div class="attr-number">01</div>
+        <span class="attr-tag tag-proprietary">Cisco Proprietary</span>
+        <h3>Weight</h3>
+        <p>A Cisco proprietary attribute that influences <strong>outbound traffic from a single router</strong>. It is not advertised to any other router — completely local.</p>
+
+        <div class="attr-rule">
+          <span>📈</span>
+          <span><strong>Higher Weight</strong> = More preferred path</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>Weight tells a router: <em>"Prefer this route when sending traffic."</em> It is the very first attribute checked in the Cisco BGP best path selection process.</p>
+
+            <h4>Purpose in BGP Routing</h4>
+            <p>Used to control which path a router prefers when multiple BGP routes exist to the same destination. Network engineers apply weight when a router has multiple ISP connections and they want to force traffic out a specific link.</p>
+
+            <h4>Example</h4>
+            <table class="mini-table">
+              <thead><tr><th>Path</th><th>Weight</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr class="preferred"><td>Path A (ISP-1)</td><td>500</td><td>✓ Preferred</td></tr>
+                <tr><td>Path B (ISP-2)</td><td>300</td><td>× Not selected</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>🚗 You prefer a specific road to work because it has less traffic. Even if the distance is longer, you always choose it. Weight works the same way — it's your personal preference, local to you.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           2. LOCAL PREFERENCE
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #00d4aa;">
+        <div class="attr-number">02</div>
+        <span class="attr-tag tag-discretionary">Well-Known Discretionary</span>
+        <h3>Local Preference</h3>
+        <p>Decides the preferred <strong>exit point from an entire Autonomous System</strong>. Unlike weight, Local Preference affects all routers inside the AS.</p>
+
+        <div class="attr-rule">
+          <span>📈</span>
+          <span><strong>Higher Local Pref</strong> = Better path</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>Local Preference tells routers inside the AS: <em>"Use this path to exit the network."</em> It is recognized by all BGP routers but not required in every update.</p>
+
+            <h4>Where It Is Used</h4>
+            <ul>
+              <li>When multiple internet connections exist</li>
+              <li>When an organization wants one ISP as primary</li>
+              <li>When traffic must exit through a specific gateway</li>
+            </ul>
+
+            <h4>Example</h4>
+            <table class="mini-table">
+              <thead><tr><th>Path</th><th>Local Pref</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr class="preferred"><td>ISP-A</td><td>200</td><td>✓ All routers prefer</td></tr>
+                <tr><td>ISP-B</td><td>100</td><td>× Backup only</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>🏢 Management announces: <em>"All employees must exit through Gate 1 unless unavailable."</em> Gate 1 = Higher Local Preference. The entire organization follows this policy.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           3. AS PATH
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #f7c52e;">
+        <div class="attr-number">03</div>
+        <span class="attr-tag tag-mandatory">Well-Known Mandatory</span>
+        <h3>AS Path</h3>
+        <p>A sequential list of Autonomous Systems a route has passed through. Present in <strong>every</strong> BGP update and crucial for loop prevention.</p>
+
+        <div class="attr-rule">
+          <span>📉</span>
+          <span><strong>Shorter AS Path</strong> = Better path</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>AS Path records the sequence of AS numbers: e.g., <code style="background:rgba(255,255,255,0.07); padding: 2px 8px; border-radius:5px; font-size:0.83rem;">65010 65020 65030</code> means the route travelled AS65030 → AS65020 → AS65010.</p>
+
+            <h4>Dual Purpose</h4>
+            <ul>
+              <li>Prevent routing loops (if your own AS number appears, discard)</li>
+              <li>Select shortest internet routes</li>
+              <li>Enable traffic engineering for ISPs</li>
+            </ul>
+
+            <h4>Example</h4>
+            <table class="mini-table">
+              <thead><tr><th>Route</th><th>AS Path</th><th>Length</th></tr></thead>
+              <tbody>
+                <tr class="preferred"><td>Route 1</td><td>AS100 → AS200 → AS300</td><td>2 hops ✓</td></tr>
+                <tr><td>Route 2</td><td>AS400 → AS500 → AS600 → AS700</td><td>4 hops</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>📦 Shipping a package: Route A passes through 3 countries, Route B through 6. The shipping company chooses Route A — fewer checkpoints = fewer delays.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           4. ORIGIN
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #9b9eff;">
+        <div class="attr-number">04</div>
+        <span class="attr-tag tag-mandatory">Well-Known Mandatory</span>
+        <h3>Origin</h3>
+        <p>Indicates <strong>how a route was introduced into BGP</strong> and therefore how trustworthy the route source is considered.</p>
+
+        <div class="attr-rule">
+          <span>🏆</span>
+          <span><strong>IGP</strong> &gt; EGP &gt; Incomplete</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Origin Values</h4>
+            <table class="mini-table">
+              <thead><tr><th>Value</th><th>Meaning</th><th>Preference</th></tr></thead>
+              <tbody>
+                <tr class="preferred"><td>IGP (i)</td><td>Route originated inside the AS</td><td>1st — Best</td></tr>
+                <tr><td>EGP (e)</td><td>Learned from the old EGP protocol</td><td>2nd</td></tr>
+                <tr><td>Incomplete (?)</td><td>Redistributed from another protocol</td><td>3rd — Least preferred</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Purpose</h4>
+            <p>Helps routers determine how trustworthy or reliable the route's original source is before preferring it over other routes.</p>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>👔 Job applicants: a direct internal employee recommendation (IGP) is trusted more than an external referral (EGP), which is trusted more than an unknown source (Incomplete).</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           5. MED
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #ff8080;">
+        <div class="attr-number">05</div>
+        <span class="attr-tag tag-optional-non">Optional Non-Transitive</span>
+        <h3>MED</h3>
+        <p>Multi-Exit Discriminator. Suggests the <strong>preferred entry point into an AS</strong> to external neighbors. Not forwarded beyond the neighboring AS.</p>
+
+        <div class="attr-rule">
+          <span>📉</span>
+          <span><strong>Lower MED</strong> = Better / More preferred entry</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>MED tells external neighbors: <em>"Please enter our network through this link."</em> It influences incoming traffic, working between two neighboring Autonomous Systems.</p>
+
+            <h4>When It Is Used</h4>
+            <ul>
+              <li>When two ISPs connect to the same network</li>
+              <li>When a network wants incoming traffic through a specific gateway</li>
+              <li>Multi-homed enterprise networks connected to one ISP via multiple links</li>
+            </ul>
+
+            <h4>Example</h4>
+            <table class="mini-table">
+              <thead><tr><th>Link</th><th>MED</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr class="preferred"><td>Link-1</td><td>50</td><td>✓ Preferred entry</td></tr>
+                <tr><td>Link-2</td><td>100</td><td>× Backup entry</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>🏬 A shopping mall places a sign: <em>"Preferred Entrance → Gate A."</em> Gate A = Lower MED. Customers (traffic) are guided toward the preferred entrance.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           6. NEXT HOP
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #5b5fef;">
+        <div class="attr-number">06</div>
+        <span class="attr-tag tag-mandatory">Well-Known Mandatory</span>
+        <h3>Next Hop</h3>
+        <p>The IP address of the <strong>next router</strong> that traffic must reach to get to the destination network. Must be reachable or the route is ignored.</p>
+
+        <div class="attr-rule">
+          <span>✅</span>
+          <span>Next hop <strong>must be reachable</strong> to use route</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>Next Hop tells routers: <em>"Send traffic to this router next."</em> Without a reachable Next Hop, BGP cannot install the route into the routing table.</p>
+
+            <h4>Usage</h4>
+            <ul>
+              <li>ISP backbone routing</li>
+              <li>Internet exchange point (IXP) routing</li>
+              <li>Multi-router enterprise environments</li>
+            </ul>
+
+            <h4>Example</h4>
+            <p style="margin-top:0.4rem;">A router receives: <code style="background:rgba(255,255,255,0.07); padding:2px 8px; border-radius:5px; font-size:0.83rem;">Destination: 192.168.10.0 / Next Hop: 10.1.1.1</code>. Traffic must first travel to 10.1.1.1.</p>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>📬 Sending a parcel: local post office → regional hub → destination city. The Next Hop is simply the next delivery centre in the chain.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           7. COMMUNITY
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #d090ff;">
+        <div class="attr-number">07</div>
+        <span class="attr-tag tag-optional-trans">Optional Transitive</span>
+        <h3>Community</h3>
+        <p>A <strong>tag (label)</strong> applied to BGP routes, allowing routers to group routes together and apply policies at scale.</p>
+
+        <div class="attr-rule">
+          <span>🏷️</span>
+          <span><strong>Policy-based</strong> — applies to tagged groups</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>Communities simplify large-scale routing policy control. Instead of modifying routes one by one, administrators tag groups and apply policies collectively. Community values are typically expressed as <code style="background:rgba(255,255,255,0.07); padding:2px 8px; border-radius:5px; font-size:0.83rem;">AS:value</code> (e.g., 100:10).</p>
+
+            <h4>Common ISP Uses</h4>
+            <ul>
+              <li>Do not advertise route to certain peers</li>
+              <li>Prefer certain paths for specific prefixes</li>
+              <li>Block route propagation to specific ASes</li>
+              <li>Traffic engineering at internet scale</li>
+              <li>Route filtering by region or service type</li>
+            </ul>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>📦 Labels on packages: <em>Fragile</em>, <em>Express</em>, <em>Priority</em>. Sorting becomes faster and more consistent. BGP Community works the same way — tag once, policy applies to all matching routes.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══════════════════════════════════
+           8. ATOMIC AGGREGATE
+      ══════════════════════════════════ -->
+      <article class="attr-card reveal" style="--card-accent: #f7c52e;">
+        <div class="attr-number">08</div>
+        <span class="attr-tag tag-discretionary">Well-Known Discretionary</span>
+        <h3>Atomic Aggregate</h3>
+        <p>Signals that <strong>route aggregation (summarization) has occurred</strong> and some detailed routing information may have been lost in the process.</p>
+
+        <div class="attr-rule">
+          <span>ℹ️</span>
+          <span><strong>Informational</strong> — warns of summarized path</span>
+        </div>
+
+        <button class="attr-detail-btn" onclick="toggleDetail(this)" aria-expanded="false">
+          Expand full details <span>↓</span>
+        </button>
+
+        <div class="attr-detail">
+          <div class="attr-detail-inner">
+            <h4>Definition</h4>
+            <p>When multiple specific routes are combined into one summarized (aggregate) route, detailed path information disappears. Atomic Aggregate warns neighboring routers: <em>"This route is summarized, so full path details may not exist."</em></p>
+
+            <h4>Example</h4>
+            <p style="margin-bottom:0.4rem;">Instead of advertising three specific prefixes:</p>
+            <ul>
+              <li>192.168.1.0/24</li>
+              <li>192.168.2.0/24</li>
+              <li>192.168.3.0/24</li>
+            </ul>
+            <p style="margin-top:0.5rem;">The router advertises a single summary: <code style="background:rgba(255,255,255,0.07); padding:2px 8px; border-radius:5px; font-size:0.83rem;">192.168.0.0/16</code> with Atomic Aggregate set.</p>
+
+            <h4>Real-World Analogy</h4>
+            <div class="analogy-box">
+              <p>📋 A delivery report reads: <em>"Total packages delivered: 500"</em> instead of listing every single package. Details are summarized for efficiency — Atomic Aggregate does the same in BGP.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </div><!-- /attr-grid -->
+  </div>
+</section>
+
+<!-- ============================================================
+     PATH SELECTION ORDER
+============================================================ -->
+<section id="path-selection">
+  <div class="container">
+    <div class="reveal">
+      <p class="sec-label">Decision Process</p>
+      <h2 class="sec-title">BGP Best Path Selection Order</h2>
+      <div class="divider"></div>
+      <p class="sec-body">
+        When multiple routes to the same destination exist, BGP evaluates attributes in this sequential order. The first attribute that produces a clear winner ends the process.
+      </p>
+    </div>
+
+    <div class="steps-wrapper reveal">
+      <div class="steps-line"></div>
+      <ol class="steps-list">
+        <li class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Weight</h4>
+            <p>Cisco proprietary — local to the router only. Not advertised. Checked first on Cisco platforms.</p>
+          </div>
+          <span class="step-badge badge-higher">Higher wins</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Local Preference</h4>
+            <p>Shared across all iBGP peers inside the AS. Controls which exit point the whole AS prefers.</p>
+          </div>
+          <span class="step-badge badge-higher">Higher wins</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Locally Originated</h4>
+            <p>Routes originated by the local router (via <code>network</code> or <code>aggregate</code> command) are preferred over learned routes.</p>
+          </div>
+          <span class="step-badge badge-higher">Local origin wins</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>AS Path Length</h4>
+            <p>Fewer AS hops means a shorter, more direct route to the destination prefix.</p>
+          </div>
+          <span class="step-badge badge-shorter">Shorter wins</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Origin Code</h4>
+            <p>IGP (i) routes are preferred over EGP (e), which are preferred over Incomplete (?).</p>
+          </div>
+          <span class="step-badge badge-igp">IGP preferred</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <h4>MED (Multi-Exit Discriminator)</h4>
+            <p>Suggests preferred entry into an AS. Compared only between routes from the same neighboring AS.</p>
+          </div>
+          <span class="step-badge badge-lower">Lower wins</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">7</div>
+          <div class="step-content">
+            <h4>eBGP over iBGP</h4>
+            <p>Routes learned from external BGP peers are preferred over those learned from internal BGP peers.</p>
+          </div>
+          <span class="step-badge badge-higher">eBGP wins</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">8</div>
+          <div class="step-content">
+            <h4>Next Hop Reachability / IGP Metric</h4>
+            <p>The route with the lowest IGP metric to reach the BGP next-hop is preferred. Next hop must be reachable.</p>
+          </div>
+          <span class="step-badge badge-reachable">Must be reachable</span>
+        </li>
+        <li class="step-item">
+          <div class="step-num">9</div>
+          <div class="step-content">
+            <h4>Community &amp; Policy</h4>
+            <p>Administrative policies, communities, and other tie-breakers (Router ID, Cluster List length) are applied last.</p>
+          </div>
+          <span class="step-badge badge-policy">Policy-based</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SUMMARY TABLE
+============================================================ -->
+<section id="summary">
+  <div class="container">
+    <div class="reveal">
+      <p class="sec-label">Quick Reference</p>
+      <h2 class="sec-title">Summary of BGP Attributes</h2>
+      <div class="divider"></div>
+      <p class="sec-body">A concise reference of all eight core BGP attributes and their key properties.</p>
+    </div>
+
+    <div class="summary-cards reveal">
+      <div class="sum-card" style="--bar-color:#ffaa55; --bar-w:90%;">
+        <div class="sum-card-head">
+          <h4>Weight</h4>
+          <span class="attr-tag tag-proprietary" style="margin-bottom:0;">Cisco</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Higher is better &nbsp;|&nbsp; Local to router &nbsp;|&nbsp; Not advertised</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#00d4aa; --bar-w:80%;">
+        <div class="sum-card-head">
+          <h4>Local Preference</h4>
+          <span class="attr-tag tag-discretionary" style="margin-bottom:0;">W-K Disc.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Higher is better &nbsp;|&nbsp; AS-wide scope &nbsp;|&nbsp; Controls outbound exit</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#f7c52e; --bar-w:75%;">
+        <div class="sum-card-head">
+          <h4>AS Path</h4>
+          <span class="attr-tag tag-mandatory" style="margin-bottom:0;">W-K Mand.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Shorter is better &nbsp;|&nbsp; Loop prevention &nbsp;|&nbsp; In every update</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#9b9eff; --bar-w:70%;">
+        <div class="sum-card-head">
+          <h4>Origin</h4>
+          <span class="attr-tag tag-mandatory" style="margin-bottom:0;">W-K Mand.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">IGP preferred &nbsp;|&nbsp; EGP second &nbsp;|&nbsp; Incomplete least</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#ff8080; --bar-w:60%;">
+        <div class="sum-card-head">
+          <h4>MED</h4>
+          <span class="attr-tag tag-optional-non" style="margin-bottom:0;">Opt. Non-Trans.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Lower is better &nbsp;|&nbsp; Controls inbound entry &nbsp;|&nbsp; Not forwarded</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#5b5fef; --bar-w:100%;">
+        <div class="sum-card-head">
+          <h4>Next Hop</h4>
+          <span class="attr-tag tag-mandatory" style="margin-bottom:0;">W-K Mand.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Must be reachable &nbsp;|&nbsp; Required in every update &nbsp;|&nbsp; Critical</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#d090ff; --bar-w:50%;">
+        <div class="sum-card-head">
+          <h4>Community</h4>
+          <span class="attr-tag tag-optional-trans" style="margin-bottom:0;">Opt. Trans.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Policy-based &nbsp;|&nbsp; Passed to other routers &nbsp;|&nbsp; Route tagging</p>
+      </div>
+
+      <div class="sum-card" style="--bar-color:#f7c52e; --bar-w:40%;">
+        <div class="sum-card-head">
+          <h4>Atomic Aggregate</h4>
+          <span class="attr-tag tag-discretionary" style="margin-bottom:0;">W-K Disc.</span>
+        </div>
+        <div class="pref-bar"></div>
+        <p class="sum-rule">Informational &nbsp;|&nbsp; Signals route summarization &nbsp;|&nbsp; Optional</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FINAL THOUGHTS
+============================================================ -->
+<section id="final">
+  <div class="container" style="display:flex; justify-content:center;">
+    <div class="final-box reveal">
+      <p class="sec-label">Conclusion</p>
+      <h2 class="sec-title">Final Thoughts</h2>
+      <div class="divider"></div>
+      <p class="sec-body" style="max-width:100%;">
+        BGP attributes are the core decision-making tools used by BGP routers across the internet. They allow network engineers to control traffic flow, implement routing policies, optimize internet connectivity, and prevent routing loops.
+      </p>
+      <p style="color:var(--muted); margin-top:1rem; font-size:0.95rem;">
+        Understanding these attributes is essential for <strong style="color:var(--text);">CCNA</strong> and <strong style="color:var(--text);">CCNP</strong> students, because they explain how the internet decides the best path between networks. Without BGP attributes, the internet could not efficiently route traffic across thousands of interconnected networks.
+      </p>
+
+      <div class="takeaway-grid">
+        <div class="takeaway-item">
+          <div class="takeaway-icon">🚦</div>
+          <p>Control traffic flow with Weight, Local Preference, and MED</p>
+        </div>
+        <div class="takeaway-item">
+          <div class="takeaway-icon">📋</div>
+          <p>Implement routing policies using Community tags at scale</p>
+        </div>
+        <div class="takeaway-item">
+          <div class="takeaway-icon">🔄</div>
+          <p>Prevent routing loops through AS Path inspection</p>
+        </div>
+        <div class="takeaway-item">
+          <div class="takeaway-icon">⚡</div>
+          <p>Optimize connectivity by understanding the full best-path selection process</p>
+        </div>
+        <div class="takeaway-item">
+          <div class="takeaway-icon">🌐</div>
+          <p>BGP is the glue of the modern internet — its attributes are its language</p>
+        </div>
+        <div class="takeaway-item">
+          <div class="takeaway-icon">🎓</div>
+          <p>Master these 8 attributes to ace CCNA / CCNP BGP exam topics</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer>
+  <div class="footer-logo">BGP Attributes</div>
+  <p class="footer-credit">Article written by</p>
+  <p class="footer-credit-name">Dev</p>
+  <p class="footer-sub">© 2025 · Border Gateway Protocol – Complete Beginner-Friendly Guide · All rights reserved.</p>
+</footer>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+  /* ──────────────────────────────────────
+     1. READING PROGRESS BAR
+  ────────────────────────────────────── */
+  const progressBar = document.getElementById('progress-bar');
+
+  window.addEventListener('scroll', () => {
+    const scrollTop    = document.documentElement.scrollTop || document.body.scrollTop;
+    const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const pct = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    progressBar.style.width = pct + '%';
+  });
+
+  /* ──────────────────────────────────────
+     2. SCROLL-REVEAL (IntersectionObserver)
+  ────────────────────────────────────── */
+  const reveals = document.querySelectorAll('.reveal');
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          // Stagger cards inside a grid
+          const delay = entry.target.closest('.attr-grid, .intro-grid, .summary-cards, .takeaway-grid')
+            ? Array.from(entry.target.parentElement.children).indexOf(entry.target) * 80
+            : 0;
+          setTimeout(() => {
+            entry.target.classList.add('visible');
+          }, delay);
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.1 }
+  );
+  reveals.forEach(el => revealObserver.observe(el));
+
+  /* ──────────────────────────────────────
+     3. STICKY NAV DOTS (active section)
+  ────────────────────────────────────── */
+  const navDots = document.querySelectorAll('.nav-dot');
+  const sections = ['hero', 'intro', 'types', 'attributes', 'path-selection', 'summary', 'final']
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
+
+  const dotObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const idx = sections.indexOf(entry.target);
+          navDots.forEach((d, i) => d.classList.toggle('active', i === idx));
+        }
+      });
+    },
+    { threshold: 0.4 }
+  );
+  sections.forEach(s => dotObserver.observe(s));
+
+  // Click nav dots to scroll
+  navDots.forEach((dot, i) => {
+    dot.addEventListener('click', () => {
+      sections[i]?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  /* ──────────────────────────────────────
+     4. ATTRIBUTE CARD EXPAND / COLLAPSE
+  ────────────────────────────────────── */
+  function toggleDetail(btn) {
+    const detail = btn.nextElementSibling; // .attr-detail div
+    const isOpen = detail.classList.toggle('open');
+    btn.setAttribute('aria-expanded', isOpen);
+    btn.querySelector('span').textContent = isOpen ? '↑' : '↓';
+    btn.firstChild.textContent = isOpen ? 'Collapse ' : 'Expand full details ';
+  }
+</script>
+
+</body>
+</html>
